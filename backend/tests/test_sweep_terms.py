@@ -36,9 +36,8 @@ def test_sweep_keeps_all_hits_rank_one_and_plain_keeps_three():
 
 
 def test_woolworths_is_searched_for_liquor_and_flags_bottles_as_liquor():
-    from run_scrapers import terms_for
-
     from pricepulse.scrapers.stores import Woolworths
+    from run_scrapers import terms_for
 
     class A:
         term = None

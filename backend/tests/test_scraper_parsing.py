@@ -545,7 +545,9 @@ def test_each_store_is_searched_only_for_what_it_sells():
     assert [t for t, _ in terms_for(Checkers, terms, args)] == ["milk", "beer", "panado", "soap"]
     from pricepulse.scrapers.stores import Woolworths
 
-    assert "beer" not in [t for t, _ in terms_for(Woolworths, terms, args)]
+    assert "beer" in [
+        t for t, _ in terms_for(Woolworths, terms, args)
+    ]  # liquor added for Woolworths 3 Dec 2026
     assert [t for t, _ in terms_for(DisChem, terms, SimpleNamespace(term=None, limit=1))] == ["panado"]
     typed = SimpleNamespace(term=["x"], limit=0)  # typed words are always used
     assert terms_for(DisChem, [("x", "Groceries")], typed) == [("x", "Groceries")]
