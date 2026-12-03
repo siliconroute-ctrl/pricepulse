@@ -57,3 +57,11 @@ def test_woolworths_is_searched_for_liquor_and_flags_bottles_as_liquor():
     }
     items = Woolworths().parse_json(feed, "Groceries")
     assert [i.category for i in items] == ["Liquor"]
+
+
+def test_whisky_and_whiskey_are_one_word_when_keeping_hits():
+    from pricepulse.scrapers.base import relevant
+
+    assert relevant("whisky", "Jameson Irish Whiskey Bottle 750ml")
+    assert relevant("irish whiskey", "Jameson Select Reserve Irish Whisky 750ml")
+    assert not relevant("whisky", "Whiskas Cat Food 1kg")
