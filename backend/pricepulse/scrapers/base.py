@@ -416,6 +416,17 @@ def walk_json_products(
 STOP_WORDS = {"the", "and", "of", "in", "x"}
 
 
+class SweepTerm(str):
+    """A search word that keeps every relevant hit (up to SWEEP_HITS), all shown to shoppers.
+
+    Set in products.txt with the line ``# keep all matches: yes``. Ordinary words keep 3 hits and
+    rank them; a sweep word is for a whole range such as whisky.
+    """
+
+
+SWEEP_HITS = 60
+
+
 def relevant(term: str, name: str) -> bool:
     """Keep results whose name contains every word of the search term.
 
@@ -692,9 +703,11 @@ class BaseScraper:
                 if not items and self.search_url:
                     items = self._search_page(page, term, category)
                 self.blocks = 0 if items else self.blocks
-                hits = rank_hits(term, [i for i in items if relevant(term, i.name)])[: self.per_term]
+                sweep = isinstance(term, SweepTerm)
+                hits = rank_hits(term, [i for i in items if relevant(term, i.name)])
+                hits = hits[: SWEEP_HITS if sweep else self.per_term]
                 for position, hit in enumerate(hits, 1):
-                    hit.term, hit.rank = term[:80], position
+                    hit.term, hit.rank = str(term)[:80], 1 if sweep else position
                 return hits
             except (BlockedError, WrongAddressError):
                 raise

@@ -29,3 +29,11 @@ def test_ingest_files_flavoured_water_under_groceries_and_rematch_fixes_old_data
         rematch(s, settings)
         assert s.scalars(select(Product)).one().category == "Groceries"
         assert s.scalars(select(Listing)).one().category == "Groceries"
+
+
+def test_whisky_bottles_are_liquor_but_not_whisky_foods_or_pet_food():
+    assert adjust_category("Johnnie Walker Red Label Whisky 750ml", "Groceries") == "Liquor"
+    assert adjust_category("Jack Daniel's Bourbon 1L", "Groceries") == "Liquor"
+    assert adjust_category("Whiskas Chicken Cat Food 1kg", "Groceries") == "Groceries"
+    assert adjust_category("Whisky Sauce 250ml", "Groceries") == "Groceries"
+    assert adjust_category("Whisky Biltong 100g", "Groceries") == "Groceries"
