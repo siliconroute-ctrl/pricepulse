@@ -99,6 +99,14 @@ Use Letter 1 and add:
 > use them. We would like to ask whether you permit reading specific product or category pages for a short
 > list of items, or whether you offer a feed or partner route. Until you reply we do not read your site.
 
+## Letter 8: Whisky Brother (info@whiskybrother.com)
+
+> Hello, PricePulse ZA is a free South African price-comparison app. We list your whisky range
+> (name, size, price and a link back to your product page) so whisky buyers find your shop. We read only
+> your public product list (`/products.json`), once a night, a few requests with pauses. Nothing is
+> sold through us; shoppers are sent to whiskybrother.com. If you would rather we did not list you, or you
+> have a feed you prefer us to use, tell us and we will change it the same day.
+
 ---
 
 ## When a store replies

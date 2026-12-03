@@ -14,9 +14,21 @@ health report says so.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Any
 
-from .base import BaseScraper, Item, make_item, walk_json_products
+from ..ranking import rank_hits
+from .base import (
+    SWEEP_HITS,
+    BaseScraper,
+    BlockedError,
+    Item,
+    SweepTerm,
+    looks_blocked,
+    make_item,
+    relevant,
+    walk_json_products,
+)
 
 
 class Checkers(BaseScraper):
@@ -402,6 +414,137 @@ class Clicks(BaseScraper):
     }
 
 
+class WhiskyBrother(BaseScraper):
+    """Whisky Brother (whiskybrother.com), a Johannesburg whisky shop that delivers all over South Africa.
+
+    A Shopify shop. Its public product feed ``/products.json`` (not disallowed by its robots.txt, and
+    its terms say nothing about automated access) is read a page at a time, 250 products a page, a
+    handful of requests a night instead of one search per word. Each search word is then answered from
+    that one list. The feed has NO barcode and no SKU, and the bottle size sits only in the description
+    text ("Bottle size 750ml"). Whisky only (owner, 3 Dec 2026); events, tickets and glasses are left out.
+    Rand prices need no sign-in and no age page was seen. Sold-out bottles stay listed, marked out of stock.
+    """
+
+    name = "Whisky Brother"
+    slug = "whisky-brother"
+    categories = ("Liquor",)
+    base_url = "https://www.whiskybrother.com"
+    search_url = ""
+    feed_path = "/products.json?limit=250&page={n}"
+    max_pages = 20
+    WHISKY_WORDS = ("whisky", "whiskey", "bourbon", "single malt", "scotch")
+    NOT_A_BOTTLE = ("event", "ticket", "voucher", "gift card", "accessor", "glass", "merch", "festival")
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._catalogue: list[Item] | None = None
+        self._asked_shop = False
+
+    def setup(self, page: Any) -> None:
+        """Nothing to set up: the feed needs no cookie, no branch and no sign-in."""
+
+    def pause(self) -> None:
+        if self._asked_shop:  # only wait after a request to the shop, not after answering from the list
+            self._asked_shop = False
+            super().pause()
+
+    @staticmethod
+    def _bottle_size(title: str, body_html: str) -> str:
+        text = re.sub(r"<[^>]+>", " ", body_html or "")
+        m = re.search(r"bottle size\W{0,4}(\d+(?:[.,]\d+)?)\s*(ml|cl|l|ltr|litres?)\b", text, re.I)
+        if m:
+            return f"{m.group(1).replace(',', '.')}{m.group(2).lower()}"
+        return ""
+
+    def parse_json(self, data: Any, category: str = "") -> list[Item]:
+        products = data.get("products") if isinstance(data, dict) else None
+        if not isinstance(products, list):
+            return []
+        items: list[Item] = []
+        for p in products:
+            if not isinstance(p, dict):
+                continue
+            title = str(p.get("title") or "")
+            kind = str(p.get("product_type") or "").lower()
+            tags = (
+                " ".join(map(str, p.get("tags") or []))
+                if isinstance(p.get("tags"), list)
+                else str(p.get("tags") or "")
+            )
+            blob = f"{title} {kind} {tags}".lower()
+            if not any(w in blob for w in self.WHISKY_WORDS):
+                continue
+            if any(w in kind or w in title.lower() for w in self.NOT_A_BOTTLE):
+                continue
+            size = self._bottle_size(title, str(p.get("body_html") or ""))
+            for v in p.get("variants") or []:
+                if not isinstance(v, dict):
+                    continue
+                try:
+                    price = float(v.get("price"))
+                except (TypeError, ValueError):
+                    continue
+                if price <= 0:
+                    continue
+                was = v.get("compare_at_price")
+                try:
+                    was = float(was) if was else None
+                except (TypeError, ValueError):
+                    was = None
+                regular, promo = price, None
+                if was and was > price + 0.004:
+                    regular, promo = was, price
+                vtitle = str(v.get("title") or "")
+                name = title if vtitle in ("", "Default Title") else f"{title} {vtitle}"
+                item = make_item(
+                    self.name,
+                    name,
+                    regular,
+                    "Liquor",
+                    size=size,
+                    promo=promo,
+                    url=f"/products/{p.get('handle', '')}" if p.get("handle") else "",
+                    base_url=self.base_url,
+                    brand=str(p.get("vendor") or ""),
+                    in_stock=bool(v.get("available", True)),
+                )
+                if item:
+                    items.append(item)
+        return items
+
+    def _load_catalogue(self, page: Any) -> list[Item]:
+        items: list[Item] = []
+        for n in range(1, self.max_pages + 1):
+            url = self.base_url + self.feed_path.format(n=n)
+            resp = page.request.get(url, timeout=30000, headers={"Accept": "application/json"})
+            body = resp.text()
+            self._asked_shop = True
+            if looks_blocked(resp.status, body[:30000]):
+                self._blocked(f"HTTP {resp.status} on the product feed")
+                raise BlockedError(f"HTTP {resp.status} on the product feed")
+            if resp.status >= 400:
+                raise RuntimeError(f"product feed returned HTTP {resp.status}")
+            data = resp.json()
+            if not (isinstance(data, dict) and data.get("products")):
+                break
+            self._save_fixture(f"products_page_{n}", body[:400_000], "json")
+            items.extend(self.parse_json(data, "Liquor"))
+            self.pause()
+            self._asked_shop = True
+        seen: set[str] = set()
+        return [i for i in items if not (i.url + i.name in seen or seen.add(i.url + i.name))]
+
+    def search(self, page: Any, term: str, category: str = "") -> list[Item]:
+        """Answer one search word from the shop's product list (downloaded once per run)."""
+        if self._catalogue is None:
+            self._catalogue = self._load_catalogue(page)
+        sweep = isinstance(term, SweepTerm)
+        # every product here is a whisky, so the word whisky is always true (many titles leave it out)
+        hits = rank_hits(term, [i for i in self._catalogue if relevant(term, f"{i.name} whisky")])
+        hits = hits[: SWEEP_HITS if sweep else self.per_term]
+        return [replace(h, term=str(term)[:80], rank=1 if sweep else n) for n, h in enumerate(hits, 1)]
+
+
 ALL_SCRAPERS: list[type[BaseScraper]] = [
     Checkers,
     PickNPay,
@@ -410,11 +553,12 @@ ALL_SCRAPERS: list[type[BaseScraper]] = [
     Liquorland,
     DisChem,
     Clicks,
+    WhiskyBrother,
 ]
 
 # Searched by default (owner, 13 Nov 2026). Ultra Liquors and Liquorland are on hold: they stay
 # in ALL_SCRAPERS so `--store "Ultra Liquors"` still works, but no normal run touches them.
-ACTIVE_SCRAPERS: list[type[BaseScraper]] = [Checkers, PickNPay, Woolworths, DisChem]
+ACTIVE_SCRAPERS: list[type[BaseScraper]] = [Checkers, PickNPay, Woolworths, DisChem, WhiskyBrother]
 
 
 def find_scraper(name: str) -> type[BaseScraper] | None:

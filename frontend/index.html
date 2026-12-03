@@ -546,14 +546,14 @@ var API = String(CFG.apiBase || "").replace(/\/+$/, "") + "/api/v1";
 var SUPPORT = CFG.supportEmail || "admin@trolleyup.com";
 var TROLLEYUP_URL = "https://trolleyup.com";
 /* Raise APP_VERSION together with the number in sw.js ("pp-shell-vNN") on every release; a test checks they match. */
-var APP_VERSION = 50;
+var APP_VERSION = 51;
 var APP_URL = String(CFG.publicUrl || "https://pricepulse.trolleyup.com").replace(/\/+$/, "");
 var SHARE_TEXT = "Compare grocery, liquor and pharmacy prices across South African stores with PricePulse: ";
 var STALE_HOURS = 48;
 var DISCLAIMER = "Prices are collected from public retailer websites and may differ in store. Always check at the till.";
 var STORES = {"Checkers":"#0a6e8a","Pick n Pay":"#1d4fa3","Woolworths":"#2b2b2b",
-  "Ultra Liquors":"#6b2fa0","Liquorland":"#8a5100","Dis-Chem":"#17703a","Clicks":"#9c1f6b"};
-var STORES_DARK={"Checkers":"#6fd0f0","Pick n Pay":"#9dbbff","Woolworths":"#e8e8e8","Ultra Liquors":"#d4a8ff","Liquorland":"#ffc56b","Dis-Chem":"#86e8a8","Clicks":"#ffa6d2"};
+  "Ultra Liquors":"#6b2fa0","Liquorland":"#8a5100","Dis-Chem":"#17703a","Clicks":"#9c1f6b","Whisky Brother":"#7a4a00"};
+var STORES_DARK={"Checkers":"#6fd0f0","Pick n Pay":"#9dbbff","Woolworths":"#e8e8e8","Ultra Liquors":"#d4a8ff","Liquorland":"#ffc56b","Dis-Chem":"#86e8a8","Clicks":"#ffa6d2","Whisky Brother":"#f2c06b"};
 var DASHES = ["", "6 4", "2 3", "10 3 2 3", "1 4", "12 6"];
 var CATS = ["All","Groceries","Fresh","Liquor","Health & Beauty","Pets","Stationery","Electronics"];
 /* Used until the server's list arrives. Location never leaves the phone. */
