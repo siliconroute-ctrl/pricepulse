@@ -223,7 +223,13 @@ class Woolworths(BaseScraper):
 
     name = "Woolworths"
     slug = "woolworths"
-    categories = ("Groceries", "Fresh", "Health & Beauty", "Pets")  # liquor is not searched here
+    categories = (
+        "Groceries",
+        "Fresh",
+        "Liquor",
+        "Health & Beauty",
+        "Pets",
+    )  # liquor added 3 Dec 2026 (owner)
     base_url = "https://www.woolworths.co.za"
     search_url = "https://www.woolworths.co.za/cat?Ntt={q}&Dy=1"
     json_first = True

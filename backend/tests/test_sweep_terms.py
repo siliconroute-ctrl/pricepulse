@@ -33,3 +33,28 @@ def test_sweep_keeps_all_hits_rank_one_and_plain_keeps_three():
     assert len(sweep) == 10 and {h.rank for h in sweep} == {1}
     plain = s.search(None, "whisky", "Liquor")
     assert [h.rank for h in plain] == [1, 2, 3]
+
+
+def test_woolworths_is_searched_for_liquor_and_flags_bottles_as_liquor():
+    from run_scrapers import terms_for
+
+    from pricepulse.scrapers.stores import Woolworths
+
+    class A:
+        term = None
+        limit = 0
+
+    terms = [("milk", "Fresh"), (SweepTerm("whisky"), "Liquor")]
+    assert [t for t, _ in terms_for(Woolworths, terms, A())] == ["milk", "whisky"]
+    feed = {
+        "response": {
+            "results": [
+                {
+                    "value": "Jameson Irish Whiskey 750ml",
+                    "data": {"url": "/x/p", "p30": 399.0, "id": "1", "liquor": 1},
+                }
+            ]
+        }
+    }
+    items = Woolworths().parse_json(feed, "Groceries")
+    assert [i.category for i in items] == ["Liquor"]
