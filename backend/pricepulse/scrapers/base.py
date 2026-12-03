@@ -729,7 +729,7 @@ def check_items(items: list[Item], health: StoreHealth) -> list[Item]:
         if not it.name or it.price is None or it.price <= 0:
             health.rejects.append(f"{it.name or '(no name)'}: no usable price")
             continue
-        if is_suspect(it.price):
+        if is_suspect(it.price, it.category):
             health.suspect.append(f"{it.name} R{it.price:.2f}")
         good.append(it)
     return good

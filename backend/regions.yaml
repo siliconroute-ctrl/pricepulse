@@ -29,6 +29,8 @@ stores:
     regional_pricing: national
   Clicks:
     regional_pricing: national
+  Whisky Brother:
+    regional_pricing: national
 
 regions:
   eastern-cape:

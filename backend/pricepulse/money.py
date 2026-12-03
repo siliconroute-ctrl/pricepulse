@@ -65,6 +65,9 @@ def format_rand(rand: float) -> str:
     return "R " + " ".join(groups) + "." + cents
 
 
-def is_suspect(rand: float) -> bool:
-    """Prices under R1 or over R5000 are probably parsing mistakes."""
-    return rand < 1 or rand > 5000
+def is_suspect(rand: float, category: str = "") -> bool:
+    """Prices under R1 or over R5000 are probably parsing mistakes.
+
+    Liquor may go much higher: rare whiskies really cost R10 000 to R50 000 (owner, 3 Dec 2026).
+    """
+    return rand < 1 or rand > (100_000 if category == "Liquor" else 5000)

@@ -1,0 +1,137 @@
+{
+ "products": [
+  {
+   "id": 1,
+   "title": "Deanston Virgin Oak Scotch Whisky",
+   "handle": "deanston-virgin-oak-scotch-whisky",
+   "vendor": "Deanston",
+   "product_type": "Whisky",
+   "tags": [
+    "scotch"
+   ],
+   "body_html": "<p>Bottle size 750ml</p>",
+   "variants": [
+    {
+     "id": 10,
+     "title": "Default Title",
+     "sku": null,
+     "available": true,
+     "price": "600.00",
+     "compare_at_price": null,
+     "grams": 1000
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Boplaas 15 Year Old South African Whisky",
+   "handle": "boplaas-15-year-old-south-african-whisky",
+   "vendor": "Boplaas",
+   "product_type": "Whisky",
+   "tags": [
+    "south african"
+   ],
+   "body_html": "<p>Aged 15 years.</p>",
+   "variants": [
+    {
+     "id": 20,
+     "title": "Default Title",
+     "sku": null,
+     "available": true,
+     "price": "1350.00",
+     "compare_at_price": null,
+     "grams": 1000
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Macallan Archival Series Folio 5",
+   "handle": "macallan-archival-series-folio-5",
+   "vendor": "The Macallan",
+   "product_type": "Whisky",
+   "tags": [
+    "single malt",
+    "macallan"
+   ],
+   "body_html": "<p>Bottle size 700ml</p>",
+   "variants": [
+    {
+     "id": 30,
+     "title": "Default Title",
+     "sku": null,
+     "available": false,
+     "price": "45000.00",
+     "compare_at_price": null,
+     "grams": 1000
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Kyalami Corner Mini Whisky Festival",
+   "handle": "kyalami-corner-mini-whisky-festival",
+   "vendor": "Whisky Brother",
+   "product_type": "Event",
+   "tags": [
+    "event"
+   ],
+   "body_html": "<p>Tickets</p>",
+   "variants": [
+    {
+     "id": 40,
+     "title": "Default Title",
+     "sku": null,
+     "available": true,
+     "price": "330.00",
+     "compare_at_price": null,
+     "grams": 1000
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Saxenburg Syrah Select SSS 2019",
+   "handle": "saxenburg-syrah-select-sss-2019",
+   "vendor": "Saxenburg",
+   "product_type": "Wine",
+   "tags": [
+    "red"
+   ],
+   "body_html": "<p>Bottle size 750ml</p>",
+   "variants": [
+    {
+     "id": 50,
+     "title": "Default Title",
+     "sku": null,
+     "available": true,
+     "price": "850.00",
+     "compare_at_price": "1150.00",
+     "grams": 1000
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Glenfiddich 16 Year Old Aston Martin",
+   "handle": "glenfiddich-16-year-old-aston-martin",
+   "vendor": "Glenfiddich",
+   "product_type": "Whisky",
+   "tags": [
+    "single malt"
+   ],
+   "body_html": "<p>Bottle size 750 ml</p>",
+   "variants": [
+    {
+     "id": 60,
+     "title": "Default Title",
+     "sku": null,
+     "available": true,
+     "price": "1295.00",
+     "compare_at_price": "1495.00",
+     "grams": 1000
+    }
+   ]
+  }
+ ]
+}

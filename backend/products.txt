@@ -115,6 +115,34 @@ wild turkey
 woodford reserve
 southern comfort whisky
 canadian club
+macallan 18
+macallan 25
+glenfiddich 21
+glenfiddich 25
+the glenlivet 18
+highland park
+dalmore
+balvenie
+lagavulin
+ardbeg
+bowmore
+laphroaig 10
+talisker 18
+oban
+aberlour
+glenfarclas
+springbank
+japanese whisky
+yamazaki
+hibiki
+nikka
+limited edition whisky
+cask strength whisky
+single cask whisky
+25 year old whisky
+30 year old whisky
+islay whisky
+speyside whisky
 # keep all matches: no
 
 # category: Health & Beauty
