@@ -1,6 +1,8 @@
 # PricePulse ZA basket: one search term per line.
 # A "# category: Name" line sets the category for the terms below it.
 # Be specific (brand + product + size) so each store returns the same item.
+# A "# keep all matches: yes" line makes the words below it keep EVERY relevant hit (up to 60) and show
+# them all to shoppers (for a whole range such as whisky); "no" switches it off again.
 
 # category: Groceries
 albany superior white bread 700g
@@ -70,6 +72,50 @@ fat bastard chardonnay 750ml
 nederburg baronne 750ml
 four cousins 5l
 drostdy-hof 5l
+
+# keep all matches: yes
+whisky
+whiskey
+scotch whisky
+single malt
+blended whisky
+bourbon
+irish whiskey
+rye whiskey
+canadian whisky
+whisky gift pack
+johnnie walker
+jameson
+bell's
+jack daniel's
+jim beam
+chivas regal
+glenfiddich
+glenlivet
+glenmorangie
+famous grouse
+j&b
+dewar's
+ballantine's
+teacher's
+grant's
+black & white
+cutty sark
+three ships
+scottish leader
+monkey shoulder
+singleton
+talisker
+laphroaig
+macallan
+bushmills
+tullamore dew
+makers mark
+wild turkey
+woodford reserve
+southern comfort whisky
+canadian club
+# keep all matches: no
 
 # category: Health & Beauty
 panado 24 tablets

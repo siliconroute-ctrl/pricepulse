@@ -33,6 +33,7 @@ from pricepulse.scrapers.base import (
     BlockedError,
     Item,
     StoreHealth,
+    SweepTerm,
     WrongAddressError,
     check_items,
 )
@@ -45,6 +46,7 @@ def read_terms(path: Path) -> list[tuple[str, str]]:
     """Read products.txt into (term, category) pairs. '# category: X' sets the category."""
     terms: list[tuple[str, str]] = []
     category = "Groceries"
+    sweep = False
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line:
@@ -53,8 +55,10 @@ def read_terms(path: Path) -> list[tuple[str, str]]:
             body = line.lstrip("#").strip()
             if body.lower().startswith("category:"):
                 category = body.split(":", 1)[1].strip() or "Groceries"
+            elif body.lower().startswith("keep all matches:"):
+                sweep = body.split(":", 1)[1].strip().lower() in ("yes", "true", "on")
             continue
-        terms.append((line, category))
+        terms.append((SweepTerm(line) if sweep else line, category))
     return terms
 
 

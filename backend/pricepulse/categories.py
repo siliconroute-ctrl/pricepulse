@@ -14,10 +14,31 @@ def _words(name: str) -> set[str]:
     return set(re.findall(r"[a-z]+", (name or "").lower()))
 
 
+_WHISKY_WORDS = {"whisky", "whiskey", "whiskies", "bourbon", "scotch"}
+_NOT_A_BOTTLE = {
+    "sauce", "biltong", "fudge", "cake", "glaze", "marinade", "chocolate", "chocolates", "sweets",
+    "chips", "crisps", "snack", "seasoning", "spice", "rub", "dressing", "ice", "cream", "pie",
+    "sausage", "jerky", "beans", "mustard", "gravy", "pet", "dog", "cat",
+}  # fmt: skip
+
+
 def adjust_category(name: str, category: str) -> str:
-    """Bottled water, sparkling water and flavoured water are shelf groceries, never fresh produce."""
-    if category == "Fresh" and "water" in _words(name):
+    """Fix the category by the item's own name.
+
+    Bottled, sparkling and flavoured water are shelf groceries, never fresh produce. A bottle of
+    whisky, whiskey or bourbon (a size in ml or litres, no food word such as "sauce") is Liquor
+    whichever search found it.
+    """
+    words = _words(name)
+    if category == "Fresh" and "water" in words:
         return "Groceries"
+    if (
+        category != "Liquor"
+        and words & _WHISKY_WORDS
+        and not words & _NOT_A_BOTTLE
+        and re.search(r"\d\s*(ml|cl|l|ltr|litre|litres)\b", (name or "").lower())
+    ):
+        return "Liquor"
     return category
 
 

@@ -12,6 +12,8 @@ match,Savanna Dry Cider,6 x 330ml NRB,Savanna Dry Premium Cider NRB 6 x 330ml,,
 match,Klipdrift Premium Brandy,750ml,Klipdrift Brandy 750ml,,brand alias
 match,Klipdrift Brandy 75cl,,Klipdrift Premium Brandy 750ml,,cl vs ml
 match,Jameson Irish Whiskey 750ml,,Jameson Irish Whiskey Bottle,750 ml,
+match,Johnnie Walker Red Label Whisky 750ml,,Johnnie Walker Red Label Whisky Bottle,750 ml,whisky across stores
+nomatch,Johnnie Walker Red Label Whisky 750ml,,Johnnie Walker Red Label Whisky 1L,,sizes differ
 match,Fat Bastard Chardonnay,750ml,Fat Bastard Chardonnay White Wine 750ml,,
 match,Panado Tablets 500mg,24 tablets,Panado Paracetamol Tablets 24s,,strength in name + count
 match,Colgate Total Toothpaste,100ml,Colgate Total Original Toothpaste 100ml,,
