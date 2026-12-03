@@ -15,6 +15,8 @@ def _words(name: str) -> set[str]:
 
 
 _WHISKY_WORDS = {"whisky", "whiskey", "whiskies", "bourbon", "scotch"}
+_BOTTLE_SIZE = r"\d\s*(ml|cl|l|ltr|litre|litres)\b"
+_LIQUOR_FOODS = {"chocolate", "chocolates", "cake", "cakes", "sweets", "truffles", "fudge", "biscuits"}
 _NOT_A_BOTTLE = {
     "sauce", "biltong", "fudge", "cake", "glaze", "marinade", "chocolate", "chocolates", "sweets",
     "chips", "crisps", "snack", "seasoning", "spice", "rub", "dressing", "ice", "cream", "pie",
@@ -32,11 +34,14 @@ def adjust_category(name: str, category: str) -> str:
     words = _words(name)
     if category == "Fresh" and "water" in words:
         return "Groceries"
+    # a liqueur chocolate or cake is a food, not a bottle (no ml or litre size in its name)
+    if category == "Liquor" and words & _LIQUOR_FOODS and not re.search(_BOTTLE_SIZE, (name or "").lower()):
+        return "Groceries"
     if (
         category != "Liquor"
         and words & _WHISKY_WORDS
         and not words & _NOT_A_BOTTLE
-        and re.search(r"\d\s*(ml|cl|l|ltr|litre|litres)\b", (name or "").lower())
+        and re.search(_BOTTLE_SIZE, (name or "").lower())
     ):
         return "Liquor"
     return category

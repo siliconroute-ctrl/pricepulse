@@ -37,3 +37,8 @@ def test_whisky_bottles_are_liquor_but_not_whisky_foods_or_pet_food():
     assert adjust_category("Whiskas Chicken Cat Food 1kg", "Groceries") == "Groceries"
     assert adjust_category("Whisky Sauce 250ml", "Groceries") == "Groceries"
     assert adjust_category("Whisky Biltong 100g", "Groceries") == "Groceries"
+
+
+def test_liqueur_chocolate_is_food_not_liquor():
+    assert adjust_category("White Chocolate Whisky Cream Liqueurs 125 g", "Liquor") == "Groceries"
+    assert adjust_category("Amarula Cream Liqueur 750ml", "Liquor") == "Liquor"

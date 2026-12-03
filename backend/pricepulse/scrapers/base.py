@@ -432,8 +432,13 @@ def relevant(term: str, name: str) -> bool:
 
     Size words in the term ("2l") are ignored because sites format sizes differently.
     """
-    name_l = re.sub(r"[^a-z0-9 ]", " ", name.lower())
-    words = [w for w in re.sub(r"[^a-z0-9 ]", " ", term.lower()).split() if w not in STOP_WORDS]
+    # whisky and whiskey are one word (Checkers writes "Whiskey", Pick n Pay "Whisky")
+    name_l = re.sub(r"[^a-z0-9 ]", " ", name.lower()).replace("whiskey", "whisky")
+    words = [
+        w.replace("whiskey", "whisky")
+        for w in re.sub(r"[^a-z0-9 ]", " ", term.lower()).split()
+        if w not in STOP_WORDS
+    ]
     words = [w for w in words if not re.fullmatch(r"\d+(?:[.,]\d+)?(?:kg|g|ml|l|ltr|s|pack)?", w)]
     return all(re.search(rf"\b{re.escape(w)}", name_l) for w in words)
 
