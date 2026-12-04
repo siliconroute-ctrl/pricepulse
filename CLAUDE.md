@@ -137,6 +137,8 @@ _Last updated 2026-11-14. Claude: rewrite this section at the end of every work 
 
 **Whisky Brother patient pace (4 Dec 2026, branch `claude/whisky-brother-pace`, not merged or deployed; no database change, no app version change):** the third test run showed the real reason: `HTTP 429 on products.json page 3` (Shopify throttles by request rate; not a bot block). The reader now asks for pages of 250 (about 6 requests), waits 8 to 12 seconds between pages, and on a 429 waits what the shop says (`Retry-After`) or 30, 60, 120 seconds and asks again. If a later page stays throttled it keeps the pages already read, the store shows as "partial" with the reason, and the next night tries again; a 403 or bot-check page still stops at once (never worked round). The run takes a few minutes longer. 3 new tests.
 
+**Whisky Brother fourth run (4 Dec 2026, branch `claude/whisky-brother-errors`, not merged or deployed):** "0 of 5 found, FAILED" was mostly my wrong test command: `--limit 5` without `--term` searches the first five Liquor words (beers), and Whisky Brother only has whisky. Right command (in `~/pricepulse/backend`, `.venv` on): `python run_scrapers.py --store "Whisky Brother" --category Liquor --term "whisky" --term "macallan" --term "johnnie walker" --limit 5 --debug --no-db --save-fixtures`. Report fixes: the one-file report now prints the first error's text, and a store whose whole list was read but matched none of the typed words shows "partial" (list read, none matched) instead of FAILED.
+
 **Waiting on the owner**
 - Port 80 check; a Contabo snapshot of the working app; try Google sign-in and Delete my data.
 - PayFast sandbox account and test, then a live merchant account with subscriptions enabled (docs/PAYMENTS.md).
@@ -151,6 +153,7 @@ _Last updated 2026-11-14. Claude: rewrite this section at the end of every work 
 - Build simple first, automate later. Keep changes small and say what changed.
 - Never claim a scraper, payment or sign-in works without running it. If a site blocks access, say so. Never invent prices.
 - Ask before deploying or merging to `main`.
+- **Always give the folder to run each command in** (owner, 4 Dec 2026), e.g. `cd ~/pricepulse/backend` first, and say when the virtual environment (`source .venv/bin/activate`) must be on.
 - **Text sizes (changed by the owner, 25 Nov 2026; replaces the earlier 17px / 28px / 48px rule):** base text 16px (normal), prices 24px or more, tap targets 44px or more; Admin and My store tables use 14px so they fit without sideways scrolling. Still: WCAG AA contrast (AAA for prices and main buttons), never colour alone, labels on every icon button.
 
 ## Decisions (made by the owner, 2026-11-10)

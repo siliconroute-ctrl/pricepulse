@@ -116,14 +116,15 @@ class StoreHealth:
     suspect: list[str] = field(default_factory=list)
     started: str = ""
     finished: str = ""
+    catalogue_read: int = 0  # items in a list the store gave us whole (Whisky Brother), 0 for search stores
 
     def finish(self) -> None:
         self.finished = datetime.now(SAST).strftime("%Y-%m-%d %H:%M:%S")
         if self.status in ("blocked", "failed", "skipped"):
             return
-        if self.terms_found == 0:
+        if self.terms_found == 0 and self.catalogue_read == 0:
             self.status = "failed"
-        elif self.terms_missing:
+        elif self.terms_found == 0 or self.terms_missing:
             self.status = "partial"
 
     def summary(self) -> str:
@@ -145,6 +146,8 @@ class StoreHealth:
                 head += f". FAILED - could not open the website ({_net_reason(opened)})"
             else:
                 head += ". FAILED - nothing found; see the debug folder"
+        elif self.status == "partial" and self.terms_found == 0 and self.catalogue_read:
+            head += f". The shop's list was read ({self.catalogue_read} items) but none matched these words"
         elif self.status == "skipped":
             head = f"{self.store}: skipped ({self.errors[0] if self.errors else 'no reason'})"
         extra = []
@@ -154,6 +157,7 @@ class StoreHealth:
             extra.append(f"{len(self.rejects)} rows rejected")
         if self.errors and self.status != "skipped":
             extra.append(f"{len(self.errors)} errors")
+            extra.append("first: " + " ".join(self.errors[0].split())[:300])
         return head + (" (" + ", ".join(extra) + ")" if extra else "") + "."
 
 
