@@ -202,3 +202,19 @@ def test_advent_calendars_and_dram_packs_are_kept_and_the_vendor_is_not_the_bran
     items = WhiskyBrother().parse_json(feed, "Liquor")
     assert [i.name for i in items] == ["WhiskyBrother Advent Calendar 2026"]
     assert items[0].brand == "" and items[0].in_stock is False
+
+
+def test_report_shows_first_error_and_a_read_list_with_no_match_is_not_a_failure():
+    from pricepulse.scrapers.base import StoreHealth
+
+    h = StoreHealth(store="Whisky Brother", region="x", terms_total=5, started="")
+    h.errors.append("Throttled, kept the first 2 page(s): HTTP 429 on products.json page 3")
+    h.catalogue_read = 480
+    h.terms_missing = ["a", "b"]
+    h.finish()
+    assert h.status == "partial"
+    assert "480 items" in h.summary() and "none matched" in h.summary()
+    assert "first: Throttled, kept the first 2 page(s)" in h.summary()
+    h2 = StoreHealth(store="Whisky Brother", region="x", terms_total=5, started="")
+    h2.finish()
+    assert h2.status == "failed"

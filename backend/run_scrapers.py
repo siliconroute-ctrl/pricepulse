@@ -191,6 +191,7 @@ def scrape_store(
     if partial and health.status == "ok":
         health.errors.append(partial)
         health.status = "partial"
+    health.catalogue_read = len(getattr(scraper, "_catalogue", None) or [])
     health.items = len(items)
     health.finish()
     return items, health

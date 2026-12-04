@@ -139,6 +139,8 @@ _Last updated 2026-11-14. Claude: rewrite this section at the end of every work 
 
 **Sold-out bottles shown and marked; Whisky Brother brand (4 Dec 2026, app version 52, branch `claude/sold-out-and-brand`, branched from `main`, not merged or deployed; migration 20 adds column `listing.in_stock` (column only), so the backup comes first: `pp deploy` does it):** owner's answers after the first good Whisky Brother run (3 of 3 words found, 9 bottles, 8 sold out): (1) **sold-out bottles stay listed and are marked "Sold out"**; (2) **Advent Calendar and DramPack sets stay listed** (regular buyers expect them); (3) **the feed's vendor is no longer used as the brand** (it is a seller such as "Consignment Marius" or a company), the bottle name is used. Finding: until now NO store's sold-out status reached shoppers (scrapers read it, the server never stored it), so sold-out Checkers or Pick n Pay items looked available. Now `in_stock` is stored per listing (every chain, `ingest`), returned on each price (`PriceOut.in_stock`), shown as a **Sold out** tag on the card and the product page, and a sold-out price never wins "Best price" unless every store is sold out. Items already loaded stay "in stock" until the next night run re-reads them. 4 new tests.
 
+**Whisky Brother fourth run (4 Dec 2026, branch `claude/whisky-brother-errors`, not merged or deployed):** "0 of 5 found, FAILED" was mostly my wrong test command: `--limit 5` without `--term` searches the first five Liquor words (beers), and Whisky Brother only has whisky. Right command (in `~/pricepulse/backend`, `.venv` on): `python run_scrapers.py --store "Whisky Brother" --category Liquor --term "whisky" --term "macallan" --term "johnnie walker" --limit 5 --debug --no-db --save-fixtures`. Report fixes: the one-file report now prints the first error's text, and a store whose whole list was read but matched none of the typed words shows "partial" (list read, none matched) instead of FAILED.
+
 **Waiting on the owner**
 - Port 80 check; a Contabo snapshot of the working app; try Google sign-in and Delete my data.
 - PayFast sandbox account and test, then a live merchant account with subscriptions enabled (docs/PAYMENTS.md).
@@ -153,6 +155,7 @@ _Last updated 2026-11-14. Claude: rewrite this section at the end of every work 
 - Build simple first, automate later. Keep changes small and say what changed.
 - Never claim a scraper, payment or sign-in works without running it. If a site blocks access, say so. Never invent prices.
 - Ask before deploying or merging to `main`.
+- **Always give the folder to run each command in** (owner, 4 Dec 2026), e.g. `cd ~/pricepulse/backend` first, and say when the virtual environment (`source .venv/bin/activate`) must be on.
 - **Text sizes (changed by the owner, 25 Nov 2026; replaces the earlier 17px / 28px / 48px rule):** base text 16px (normal), prices 24px or more, tap targets 44px or more; Admin and My store tables use 14px so they fit without sideways scrolling. Still: WCAG AA contrast (AAA for prices and main buttons), never colour alone, labels on every icon button.
 
 ## Decisions (made by the owner, 2026-11-10)
