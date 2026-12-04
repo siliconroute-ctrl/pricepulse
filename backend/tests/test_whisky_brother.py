@@ -103,7 +103,7 @@ def test_a_refusal_says_the_code_page_and_first_words():
     from pricepulse.scrapers.base import BlockedError
 
     s = WhiskyBrother()
-    s.retry_429_wait = 0
+    s.retry_429_waits = (0, 0, 0)
     with pytest.raises(BlockedError) as e:
         s._load_catalogue(_Page([(403, "Access  denied \n by the shop")]))
     assert (
@@ -113,20 +113,20 @@ def test_a_refusal_says_the_code_page_and_first_words():
     )
 
 
-def test_one_429_is_retried_once_but_a_403_is_not():
+def test_429_is_retried_patiently_but_a_403_is_not():
     import pytest
 
     from pricepulse.scrapers.base import BlockedError
 
     s = WhiskyBrother()
-    s.retry_429_wait = 0
+    s.retry_429_waits = (0, 0, 0)
     s.pause = lambda: None
     page = _Page([(429, "slow down"), (200, _one_page())])
     assert s._load_catalogue(page)  # got the products after the retry
     s2 = WhiskyBrother()
-    s2.retry_429_wait = 0
+    s2.retry_429_waits = (0, 0, 0)
     with pytest.raises(BlockedError):
-        s2._load_catalogue(_Page([(429, "x"), (429, "x")]))
+        s2._load_catalogue(_Page([(429, "x")] * 4))
     p3 = _Page([(403, "no"), (200, _one_page())])
     with pytest.raises(BlockedError):
         WhiskyBrother()._load_catalogue(p3)
@@ -140,3 +140,46 @@ def test_the_one_file_report_shows_why_a_store_was_blocked():
     h.status = "blocked"
     h.errors.append("Blocked: HTTP 403 on products.json page 1: Access denied")
     assert "BLOCKED" in h.summary() and "HTTP 403 on products.json page 1" in h.summary()
+
+
+def test_throttled_after_two_pages_keeps_those_pages_and_says_why():
+    s = WhiskyBrother()
+    s.retry_429_waits = (0, 0, 0)
+    s.pause = lambda: None
+    page = _Page([(200, _one_page()), (200, _one_page()), (429, "Too many requests")] + [(429, "x")] * 3)
+    items = s._load_catalogue(page)
+    assert items and "Throttled, kept the first 2 page(s)" in s.partial_reason
+    assert "HTTP 429 on products.json page 3" in s.partial_reason
+
+
+def test_retry_after_is_honoured(monkeypatch):
+    import pricepulse.scrapers.stores as st
+
+    slept = []
+    monkeypatch.setattr(st.time, "sleep", lambda x: slept.append(x))
+    s = WhiskyBrother()
+    s.pause = lambda: None
+
+    class R(_Resp):
+        headers = {"retry-after": "7"}
+
+    class P(_Page):
+        def get(self, url, **kw):
+            self.calls += 1
+            if self.calls == 1:
+                return R(429, "slow")
+            return _Resp(200, _one_page() if self.calls == 2 else '{"products": []}')
+
+    assert s._load_catalogue(P([]))
+    assert slept[0] == 7
+
+
+def test_page_one_throttled_for_good_is_blocked_with_reason():
+    import pytest
+
+    from pricepulse.scrapers.base import BlockedError
+
+    s = WhiskyBrother()
+    s.retry_429_waits = (0, 0, 0)
+    with pytest.raises(BlockedError, match="HTTP 429 on products.json page 1"):
+        s._load_catalogue(_Page([(429, "x")] * 4))

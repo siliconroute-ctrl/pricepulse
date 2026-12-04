@@ -187,6 +187,10 @@ def scrape_store(
         health.errors.append(f"Could not open the website: {exc}")
     finally:
         context.close()
+    partial = getattr(scraper, "partial_reason", "")
+    if partial and health.status == "ok":
+        health.errors.append(partial)
+        health.status = "partial"
     health.items = len(items)
     health.finish()
     return items, health

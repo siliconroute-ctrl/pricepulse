@@ -431,8 +431,12 @@ class WhiskyBrother(BaseScraper):
     categories = ("Liquor",)
     base_url = "https://www.whiskybrother.com"
     search_url = ""
-    feed_path = "/products.json?limit=100&page={n}"
-    retry_429_wait = 20  # seconds before the one retry after "too many requests"
+    feed_path = "/products.json?limit=250&page={n}"
+    # Shopify throttles by request rate (HTTP 429). Few, slow requests; on 429 wait as long as the shop
+    # says (Retry-After) or 30, 60, 120 seconds, then ask again.
+    retry_429_waits: tuple[float, ...] = (30, 60, 120)
+    min_delay = 8.0
+    max_delay = 12.0
     max_pages = 50
     WHISKY_WORDS = ("whisky", "whiskey", "bourbon", "single malt", "scotch")
     NOT_A_BOTTLE = ("event", "ticket", "voucher", "gift card", "accessor", "glass", "merch", "festival")
@@ -441,6 +445,7 @@ class WhiskyBrother(BaseScraper):
         super().__init__(*args, **kwargs)
         self._catalogue: list[Item] | None = None
         self._asked_shop = False
+        self.partial_reason = ""
 
     def setup(self, page: Any) -> None:
         """Nothing to set up: the feed needs no cookie, no branch and no sign-in."""
@@ -514,21 +519,37 @@ class WhiskyBrother(BaseScraper):
                     items.append(item)
         return items
 
+    def _get_page(self, page: Any, url: str) -> Any:
+        """One feed page; on HTTP 429 wait (Retry-After, else 30/60/120 s) and ask again."""
+        resp = page.request.get(url, timeout=30000, headers={"Accept": "application/json"})
+        self._asked_shop = True
+        for wait in self.retry_429_waits:
+            if resp.status != 429:
+                break
+            told = (getattr(resp, "headers", None) or {}).get("retry-after", "")
+            try:
+                seconds = min(float(told), 300.0) if told else wait
+            except ValueError:
+                seconds = wait
+            time.sleep(max(seconds, 0))
+            resp = page.request.get(url, timeout=30000, headers={"Accept": "application/json"})
+        return resp
+
     def _load_catalogue(self, page: Any) -> list[Item]:
         items: list[Item] = []
+        self.partial_reason = ""
         for n in range(1, self.max_pages + 1):
             url = self.base_url + self.feed_path.format(n=n)
-            resp = page.request.get(url, timeout=30000, headers={"Accept": "application/json"})
+            resp = self._get_page(page, url)
             body = resp.text()
-            self._asked_shop = True
-            if (
-                resp.status == 429 and self.retry_429_wait is not None
-            ):  # too many requests: wait, ask once more
-                time.sleep(self.retry_429_wait)
-                resp = page.request.get(url, timeout=30000, headers={"Accept": "application/json"})
-                body = resp.text()
+            why = f"HTTP {resp.status} on products.json page {n}: " + " ".join(body[:200].split())
+            if resp.status == 429:
+                if not items:
+                    raise BlockedError(why)
+                # keep the pages already read; the next night run tries again
+                self.partial_reason = f"Throttled, kept the first {n - 1} page(s): {why}"
+                break
             if looks_blocked(resp.status, body[:30000]):
-                why = f"HTTP {resp.status} on products.json page {n}: " + " ".join(body[:200].split())
                 raise BlockedError(why)  # stop this store at once; a refusal is never worked round
             if resp.status >= 400:
                 raise RuntimeError(f"product feed returned HTTP {resp.status}")
@@ -538,7 +559,6 @@ class WhiskyBrother(BaseScraper):
             self._save_fixture(f"products_page_{n}", body[:400_000], "json")
             items.extend(self.parse_json(data, "Liquor"))
             self.pause()
-            self._asked_shop = True
         seen: set[str] = set()
         return [i for i in items if not (i.url + i.name in seen or seen.add(i.url + i.name))]
 
