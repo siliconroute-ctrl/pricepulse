@@ -42,3 +42,29 @@ def test_whisky_bottles_are_liquor_but_not_whisky_foods_or_pet_food():
 def test_liqueur_chocolate_is_food_not_liquor():
     assert adjust_category("White Chocolate Whisky Cream Liqueurs 125 g", "Liquor") == "Groceries"
     assert adjust_category("Amarula Cream Liqueur 750ml", "Liquor") == "Liquor"
+
+
+def test_a_toy_found_by_a_brand_word_is_not_liquor():
+    from pricepulse.categories import adjust_category, looks_like_drink
+
+    for toy in (
+        "2 Sided House Shaped Mirror with Bell",
+        "1 Sided Rectangular Mirror with Bell",
+        "2 Sided Rectangular Mirror with 2 Bell",
+    ):
+        assert adjust_category(toy, "Liquor") == "Other"
+    assert adjust_category("Bells Hand Sanitizer 500ml", "Liquor") == "Other"
+    assert adjust_category("Whisky Glasses Gift Set", "Liquor") == "Other"
+    for drink in (
+        "Bell's Original Blended Scotch Whisky 750ml",
+        "Johnnie Walker Black Label 750ml",
+        "Castle Lite 6 x 330ml",
+        "Allesverloren Port 750ml",
+        "Jagermeister Herbal Liqueur 1L",
+        "Gordon's Gin",
+    ):
+        assert looks_like_drink(drink) and adjust_category(drink, "Liquor") == "Liquor", drink
+    # a beer named without a size is still Liquor: never moved out on a guess (under-18 filter)
+    assert adjust_category("Castle Lite", "Liquor") == "Liquor"
+    assert adjust_category("Bell's Extra Special", "Liquor") == "Liquor"
+    assert adjust_category("2 Sided Mirror with Bell", "Groceries") == "Groceries"  # only Liquor is checked

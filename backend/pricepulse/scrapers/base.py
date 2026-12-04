@@ -20,6 +20,7 @@ from urllib.parse import quote_plus, urljoin
 
 from bs4 import BeautifulSoup
 
+from ..categories import looks_like_drink
 from ..money import clean_price, is_suspect
 from ..ranking import rank_hits
 from ..sizes import split_size
@@ -710,6 +711,8 @@ class BaseScraper:
                 self.blocks = 0 if items else self.blocks
                 sweep = isinstance(term, SweepTerm)
                 hits = rank_hits(term, [i for i in items if relevant(term, i.name)])
+                if category == "Liquor":  # "bell's" must not bring in a toy "Mirror with Bell"
+                    hits = [h for h in hits if looks_like_drink(h.name, h.size)]
                 hits = hits[: SWEEP_HITS if sweep else self.per_term]
                 for position, hit in enumerate(hits, 1):
                     hit.term, hit.rank = str(term)[:80], 1 if sweep else position

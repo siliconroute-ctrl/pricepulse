@@ -65,3 +65,17 @@ def test_whisky_and_whiskey_are_one_word_when_keeping_hits():
     assert relevant("whisky", "Jameson Irish Whiskey Bottle 750ml")
     assert relevant("irish whiskey", "Jameson Select Reserve Irish Whisky 750ml")
     assert not relevant("whisky", "Whiskas Cat Food 1kg")
+
+
+class Toys(BaseScraper):
+    name = "Toys"
+    search_url = "http://x/{q}"
+
+    def _search_page(self, page, term, category):
+        names = ["Bell's Original Blended Scotch Whisky 750ml", "2 Sided House Shaped Mirror with Bell"]
+        return [Item(store="Toys", name=n, price=99.0, size="", category="Liquor") for n in names]
+
+
+def test_liquor_search_leaves_out_a_toy_that_shares_the_brand_word():
+    hits = Toys().search(None, SweepTerm("bell's"), "Liquor")
+    assert [h.name for h in hits] == ["Bell's Original Blended Scotch Whisky 750ml"]
