@@ -36,7 +36,7 @@ _DRINK_WORDS = {
 }  # fmt: skip
 # Household and toy words that decide an item is not a drink even if a size such as 500ml is present.
 _NOT_A_DRINK = {
-    "mirror", "toy", "toys", "bell", "bells", "sanitizer", "sanitiser", "soap", "shampoo", "conditioner",
+    "mirror", "mirrors", "toy", "toys", "sanitizer", "sanitiser", "soap", "shampoo", "conditioner",
     "lotion", "cleaner", "detergent", "polish", "candle", "candles", "perfume", "deodorant", "spray",
     "bird", "budgie", "cage", "cat", "dog", "puppy", "kitten", "litter", "leash", "collar", "chew",
     "bleach", "softener", "freshener", "glue", "paint", "oil", "battery", "batteries", "bulb",
@@ -59,6 +59,16 @@ def looks_like_drink(name: str, size: str = "") -> bool:
     return bool(re.search(_BOTTLE_SIZE, f"{name or ''} {size or ''}".lower()))
 
 
+def is_not_a_drink(name: str) -> bool:
+    """Positive evidence only: a household, pet or glassware word and no drink word (glassware always).
+    A drink with no drink word and no size in its name ("Castle Lite") is NOT caught, so liquor is never
+    moved out of Liquor (and so out of the under-18 filter) on a guess."""
+    words = _words(name)
+    if words & _GLASSWARE:
+        return True
+    return bool(words & _NOT_A_DRINK) and not words & _DRINK_WORDS
+
+
 def adjust_category(name: str, category: str) -> str:
     """Fix the category by the item's own name.
 
@@ -67,7 +77,7 @@ def adjust_category(name: str, category: str) -> str:
     whichever search found it.
     """
     words = _words(name)
-    if category == "Liquor" and not looks_like_drink(name):
+    if category == "Liquor" and is_not_a_drink(name):
         return "Other"  # a toy or household item caught by a brand word (Bell's, Gordon's...)
     if category == "Fresh" and "water" in words:
         return "Groceries"

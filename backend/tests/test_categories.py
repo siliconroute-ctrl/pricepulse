@@ -64,4 +64,7 @@ def test_a_toy_found_by_a_brand_word_is_not_liquor():
         "Gordon's Gin",
     ):
         assert looks_like_drink(drink) and adjust_category(drink, "Liquor") == "Liquor", drink
+    # a beer named without a size is still Liquor: never moved out on a guess (under-18 filter)
+    assert adjust_category("Castle Lite", "Liquor") == "Liquor"
+    assert adjust_category("Bell's Extra Special", "Liquor") == "Liquor"
     assert adjust_category("2 Sided Mirror with Bell", "Groceries") == "Groceries"  # only Liquor is checked
