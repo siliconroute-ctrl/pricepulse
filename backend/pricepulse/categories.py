@@ -24,6 +24,41 @@ _NOT_A_BOTTLE = {
 }  # fmt: skip
 
 
+# Words that say an item is a drink (the word alone is enough, no size needed).
+_DRINK_WORDS = {
+    "whisky", "whiskey", "whiskies", "bourbon", "scotch", "brandy", "cognac", "vodka", "gin", "rum",
+    "tequila", "mezcal", "liqueur", "liqueurs", "schnapps", "amarula", "wine", "wines", "merlot",
+    "shiraz", "cabernet", "sauvignon", "chardonnay", "chenin", "pinotage", "rose", "rosé", "riesling",
+    "champagne", "sparkling", "brut", "classique", "sherry", "vermouth", "beer",
+    "lager", "ale", "stout", "pilsner", "ipa", "cider", "cooler", "coolers", "spirit", "spirits",
+    "malt", "ouzo", "grappa", "absinthe", "kirsch", "witblits", "mampoer", "sake", "mead",
+    "brewery", "distillery", "premix", "keg",
+}  # fmt: skip
+# Household and toy words that decide an item is not a drink even if a size such as 500ml is present.
+_NOT_A_DRINK = {
+    "mirror", "toy", "toys", "bell", "bells", "sanitizer", "sanitiser", "soap", "shampoo", "conditioner",
+    "lotion", "cleaner", "detergent", "polish", "candle", "candles", "perfume", "deodorant", "spray",
+    "bird", "budgie", "cage", "cat", "dog", "puppy", "kitten", "litter", "leash", "collar", "chew",
+    "bleach", "softener", "freshener", "glue", "paint", "oil", "battery", "batteries", "bulb",
+}  # fmt: skip
+
+
+_GLASSWARE = {"glass", "glasses", "tumbler", "tumblers", "decanter", "decanters", "flask", "coaster"}
+
+
+def looks_like_drink(name: str, size: str = "") -> bool:
+    """True when a Liquor listing really is a drink: a drink word in its name, or a bottle size (ml, cl,
+    litres) and no household or toy word. A search word such as "bell's" also finds "Mirror with Bell"."""
+    words = _words(name)
+    if words & _GLASSWARE:
+        return False  # whisky glasses and decanters are not whisky
+    if words & _DRINK_WORDS:
+        return True
+    if words & _NOT_A_DRINK:
+        return False
+    return bool(re.search(_BOTTLE_SIZE, f"{name or ''} {size or ''}".lower()))
+
+
 def adjust_category(name: str, category: str) -> str:
     """Fix the category by the item's own name.
 
@@ -32,6 +67,8 @@ def adjust_category(name: str, category: str) -> str:
     whichever search found it.
     """
     words = _words(name)
+    if category == "Liquor" and not looks_like_drink(name):
+        return "Other"  # a toy or household item caught by a brand word (Bell's, Gordon's...)
     if category == "Fresh" and "water" in words:
         return "Groceries"
     # a liqueur chocolate or cake is a food, not a bottle (no ml or litre size in its name)
