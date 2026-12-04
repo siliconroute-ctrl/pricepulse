@@ -253,6 +253,7 @@ def ingest_items(
         description = str(row.get("description") or "").strip()[:500]
         image_url = str(row.get("image_url") or "").strip()[:400]
         source = str(row.get("source") or "scrape")[:8]
+        in_stock = row.get("in_stock") not in (False, 0, "false", "False", "0")
 
         store = get_or_create_store(session, store_name)
         listing = session.scalar(select(Listing).where(Listing.store_id == store.id, Listing.ident == ident))
@@ -293,6 +294,7 @@ def ingest_items(
                 image_url=image_url,
                 source=source,
                 active=True,
+                in_stock=in_stock,
             )
             if by_code is not None:
                 listing.product_id = by_code.id
@@ -325,6 +327,7 @@ def ingest_items(
             listing.category = category or listing.category
             listing.last_seen = utcnow()
             listing.active = True  # seen in the latest list again
+            listing.in_stock = in_stock
             if sku:
                 listing.sku = sku
             if department:

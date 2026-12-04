@@ -94,6 +94,7 @@ header .search-row{margin-top:.6rem}
 .others .p{font-weight:700;font-size:1.06rem}
 .others .diff{color:var(--warn);font-weight:600;font-size:.94rem}
 .old{color:var(--warn);font-weight:700;font-size:.88rem}
+.soldtag{color:var(--warn)}
 .h2{font-family:var(--font-display);font-size:1.65rem;margin:1.1rem 0 .25rem;font-weight:700}
 .sub{color:var(--muted);margin:0 0 .6rem}
 .seg{display:flex;gap:.5rem;margin:.6rem 0}
@@ -546,7 +547,7 @@ var API = String(CFG.apiBase || "").replace(/\/+$/, "") + "/api/v1";
 var SUPPORT = CFG.supportEmail || "admin@trolleyup.com";
 var TROLLEYUP_URL = "https://trolleyup.com";
 /* Raise APP_VERSION together with the number in sw.js ("pp-shell-vNN") on every release; a test checks they match. */
-var APP_VERSION = 51;
+var APP_VERSION = 52;
 var APP_URL = String(CFG.publicUrl || "https://pricepulse.trolleyup.com").replace(/\/+$/, "");
 var SHARE_TEXT = "Compare grocery, liquor and pharmacy prices across South African stores with PricePulse: ";
 var STALE_HOURS = 48;
@@ -706,7 +707,7 @@ function pic(url,big){
 function eff(p){return p.promo!=null?p.promo:p.price}
 function sortedStores(prod){return Object.keys(prod.prices).sort(function(a,b){return eff(prod.prices[a])-eff(prod.prices[b])||(a<b?-1:1)})}
 function toProduct(it){
-  var prices={};it.prices.forEach(function(p){prices[p.store]={price:p.price,promo:p.promo_price,url:p.url,at:p.scraped_at,stale:p.stale,local:!!p.local,unit:p.unit_price,sid:p.store_id||0,town:p.town||"",address:p.address||"",phone:p.phone||"",whatsapp:p.whatsapp||"",cond:p.condition||"",sub:p.sub||""}});
+  var prices={};it.prices.forEach(function(p){prices[p.store]={price:p.price,promo:p.promo_price,url:p.url,at:p.scraped_at,stale:p.stale,local:!!p.local,unit:p.unit_price,sid:p.store_id||0,town:p.town||"",address:p.address||"",phone:p.phone||"",whatsapp:p.whatsapp||"",cond:p.condition||"",sub:p.sub||"",stock:p.in_stock!==false}});
   return {id:it.id,name:it.name,brand:it.brand,size:it.size,cat:it.category,image:it.image||"",isNew:!!it.new,prices:prices};
 }
 function applySession(s,fromCache){
@@ -762,6 +763,7 @@ function banners(skipOld){
   return h;
 }
 function disclaimer(){return '<p class="disclaimer">'+DISCLAIMER+'</p>'}
+function soldTag(r){return r.stock===false?' <span class="tag soldtag">Sold out</span>':''}
 function oldTag(r){return r.at&&(r.stale!==undefined?r.stale:hoursOld(r.at)>STALE_HOURS)?' <span class="old">Old price ('+esc(fmtDate(r.at))+')</span>':''}
 
 /* ---------- Sign in ---------- */
@@ -1168,7 +1170,7 @@ function card(it){
   var nx=others[0],nr=nx?p.prices[nx]:null,nu=nr?priceUnit(p,nr):null;
   return '<article class="'+rc+'">'+img+'<div class="pbody">'+title+
     '<div class="best"><div class="price'+(bp.promo!=null?' sp':'')+'">'+priceHtml(main)+(state.unitMode&&u?' <span class="unit">'+esc(u.unit)+'</span>':'')+'</div>'+
-    (save>0?'<span class="savetxt">Save R'+save.toFixed(2)+'</span>':'')+(bp.local?' <span class="tag localtag">Local store</span>':'')+(bp.cond?' <span class="tag condtag">'+esc(bp.cond)+'</span>':'')+(p.isNew?' <span class="tag newtag">New</span>':'')+oldTag(bp)+'</div>'+
+    (save>0?'<span class="savetxt">Save R'+save.toFixed(2)+'</span>':'')+(bp.local?' <span class="tag localtag">Local store</span>':'')+(bp.cond?' <span class="tag condtag">'+esc(bp.cond)+'</span>':'')+(p.isNew?' <span class="tag newtag">New</span>':'')+soldTag(bp)+oldTag(bp)+'</div>'+
     '</div><div class="storelinks'+(nx?'':' one')+'">'+storeBtn(b,bp,'\u2713 Best price',true)+(nx?storeBtn(nx,nr,'Next: '+(state.unitMode&&nu?money(nu.value)+' '+esc(nu.unit):money(eff(nr))),false):'')+'</div><div class="cardfoot">'+addBtn+pickBtn(p.id,p.name)+'</div></article>';
 }
 function lookUp(id){
@@ -1198,7 +1200,7 @@ function viewProduct(){
   h+='<div class="card">'+(stores.length?stores.map(function(s,i){
     var r=p.prices[s],u=priceUnit(p,r);
     return '<div class="tot-row'+(i===0?' win':'')+'"><div>'+badgeLink(s,r)+(i===0?' <span class="tag">Best price</span>':'')+
-      '<div class="size">'+(u?money(u.value)+' '+esc(u.unit):'')+(r.at?' · checked '+esc(fmtDate(r.at)):'')+'</div>'+oldTag(r)+
+      '<div class="size">'+(u?money(u.value)+' '+esc(u.unit):'')+(r.at?' · checked '+esc(fmtDate(r.at)):'')+'</div>'+soldTag(r)+oldTag(r)+
       (r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(s)+' website<span class="vh"> (opens a new tab)</span></a>':'')+
       '</div><div style="text-align:right"><div class="amt">'+money(eff(r))+'</div>'+(r.promo!=null?'<div class="was">Usually '+money(r.price)+'</div>':'')+'</div></div>'}).join(""):'<div class="empty">No price right now.</div>')+'</div>';
   h+=stores.filter(function(s){return p.prices[s].local&&p.prices[s].sid}).map(function(s){var r=p.prices[s],eq=enquireHref(p,r);return '<div class="card"><p style="margin:0"><b>'+esc(s)+'</b> <span class="tag localtag">Local store</span>'+(r.cond?' <span class="tag condtag">'+esc(r.cond)+'</span>':'')+'</p><p class="sub" style="margin:.3rem 0 0">'+esc([r.town,r.address].filter(Boolean).join(" \u00b7 "))+'</p><div class="btns" style="margin:.6rem 0 0">'+(eq?'<a class="btn" href="'+esc(eq)+'" target="_blank" rel="noopener noreferrer">Enquire about this item<span class="vh"> (opens WhatsApp)</span></a>':'')+contactButtons(r,false)+'<a class="btn alt" href="#shop/'+r.sid+'">See all items from this store</a></div></div>'}).join("");

@@ -25,7 +25,7 @@ def test_keeps_whisky_drops_events_and_wine():
 def test_price_size_link_stock_and_was_price():
     by = {i.name: i for i in _items()}
     d = by["Deanston Virgin Oak Scotch Whisky"]
-    assert (d.price, d.size, d.category, d.brand) == (600.0, "750ml", "Liquor", "Deanston")
+    assert (d.price, d.size, d.category, d.brand) == (600.0, "750ml", "Liquor", "")
     assert d.url == "https://www.whiskybrother.com/products/deanston-virgin-oak-scotch-whisky"
     assert d.barcode == "" and d.in_stock
     m = by["Macallan Archival Series Folio 5"]
@@ -183,3 +183,22 @@ def test_page_one_throttled_for_good_is_blocked_with_reason():
     s.retry_429_waits = (0, 0, 0)
     with pytest.raises(BlockedError, match="HTTP 429 on products.json page 1"):
         s._load_catalogue(_Page([(429, "x")] * 4))
+
+
+def test_advent_calendars_and_dram_packs_are_kept_and_the_vendor_is_not_the_brand():
+    feed = {
+        "products": [
+            {
+                "title": "WhiskyBrother Advent Calendar 2026",
+                "handle": "whiskybrother-advent-calendar",
+                "vendor": "WhiskyBrother",
+                "product_type": "Whisky",
+                "tags": ["whisky"],
+                "variants": [{"price": "2190.00", "available": False}],
+                "body_html": "",
+            }
+        ]
+    }
+    items = WhiskyBrother().parse_json(feed, "Liquor")
+    assert [i.name for i in items] == ["WhiskyBrother Advent Calendar 2026"]
+    assert items[0].brand == "" and items[0].in_stock is False

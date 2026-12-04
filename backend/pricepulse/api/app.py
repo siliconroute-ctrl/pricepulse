@@ -251,6 +251,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     whatsapp=sp.whatsapp,
                     condition=sp.condition,
                     sub=sp.sub,
+                    in_stock=sp.in_stock,
                     unit_price=S.UnitPrice(value=up[0], unit=up[1]) if up else None,
                 )
             )

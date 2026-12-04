@@ -29,6 +29,7 @@ class PriceOut(_Model):
     stale: bool = Field(
         description="True when older than the stale limit (48 hours; 8 days for local stores)"
     )
+    in_stock: bool = Field(default=True, description="False when the store lists it but it is sold out")
     local: bool = Field(default=False, description="True for a local (private) store")
     image: str = Field(default="", description="Picture link of this store's item, empty when none")
     store_id: int = 0

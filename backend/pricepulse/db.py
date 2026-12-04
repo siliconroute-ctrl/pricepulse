@@ -194,6 +194,9 @@ class Listing(Base):
     active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="1"
     )  # False = not in the latest list
+    in_stock: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="1"
+    )  # False = the store lists it but it is sold out (shown, marked "Sold out")
     match_status: Mapped[str] = mapped_column(String(20), default="new", index=True)
     match_score: Mapped[float] = mapped_column(Float, default=0)
     match_reason: Mapped[str] = mapped_column(String(200), default="")
@@ -653,6 +656,13 @@ def _m19_photo_use(conn: Connection) -> None:
     conn.execute(text("CREATE INDEX IF NOT EXISTS ix_photo_use_uid ON photo_use (uid)"))
 
 
+def _m20_listing_in_stock(conn: Connection) -> None:
+    """Sold-out marker for items a store still lists (adds a column only)."""
+    cols = {c["name"] for c in inspect(conn).get_columns("listing")}
+    if "in_stock" not in cols:
+        conn.execute(text("ALTER TABLE listing ADD COLUMN in_stock BOOLEAN NOT NULL DEFAULT 1"))
+
+
 MIGRATIONS: list[tuple[int, str, Callable[[Connection], None]]] = [
     (1, "initial tables", _m1_initial),
     (2, "accounts, subscriptions and lookup sessions", _m2_accounts),
@@ -673,6 +683,7 @@ MIGRATIONS: list[tuple[int, str, Callable[[Connection], None]]] = [
     (17, "store operating mode", _m17_store_mode),
     (18, "when an item first appeared", _m18_listing_created),
     (19, "daily photo-search count", _m19_photo_use),
+    (20, "sold-out marker on listings", _m20_listing_in_stock),
 ]
 
 

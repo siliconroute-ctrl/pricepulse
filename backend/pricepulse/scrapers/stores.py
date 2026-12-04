@@ -512,7 +512,7 @@ class WhiskyBrother(BaseScraper):
                     promo=promo,
                     url=f"/products/{p.get('handle', '')}" if p.get("handle") else "",
                     base_url=self.base_url,
-                    brand=str(p.get("vendor") or ""),
+                    brand="",  # the feed vendor is a seller or company, not the brand
                     in_stock=bool(v.get("available", True)),
                 )
                 if item:
