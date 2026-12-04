@@ -32,6 +32,7 @@ class StorePrice:
     whatsapp: str = ""
     condition: str = ""  # New / Refurbished ("" = not stated)
     sub: str = ""  # sub-category (Electronics: Laptops, Desktops, ...)
+    in_stock: bool = True  # False = listed by the store but sold out
 
     @property
     def effective_cents(self) -> int:
@@ -94,7 +95,9 @@ class ProductPrices:
 
     @property
     def best(self) -> StorePrice | None:
-        return min(self.prices, key=lambda p: (p.effective_cents, p.store)) if self.prices else None
+        """Cheapest price; a sold-out price only wins when every store is sold out."""
+        pool = [p for p in self.prices if p.in_stock] or self.prices
+        return min(pool, key=lambda p: (p.effective_cents, p.store)) if pool else None
 
     def size(self) -> Size | None:
         p = self.product
@@ -159,6 +162,7 @@ def latest_prices(
             whatsapp=normalise_phone(store.whatsapp or store.phone) if store.kind == "local" else "",
             condition=listing.condition or "",
             sub=listing.department if store.kind == "local" else "",
+            in_stock=listing.in_stock is not False,
         )
         current = next((x for x in pp.prices if x.store == store.name), None)
         if current is None:
