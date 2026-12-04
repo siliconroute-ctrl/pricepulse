@@ -14,6 +14,7 @@ health report says so.
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import replace
 from typing import Any
 
@@ -430,8 +431,9 @@ class WhiskyBrother(BaseScraper):
     categories = ("Liquor",)
     base_url = "https://www.whiskybrother.com"
     search_url = ""
-    feed_path = "/products.json?limit=250&page={n}"
-    max_pages = 20
+    feed_path = "/products.json?limit=100&page={n}"
+    retry_429_wait = 20  # seconds before the one retry after "too many requests"
+    max_pages = 50
     WHISKY_WORDS = ("whisky", "whiskey", "bourbon", "single malt", "scotch")
     NOT_A_BOTTLE = ("event", "ticket", "voucher", "gift card", "accessor", "glass", "merch", "festival")
 
@@ -519,9 +521,15 @@ class WhiskyBrother(BaseScraper):
             resp = page.request.get(url, timeout=30000, headers={"Accept": "application/json"})
             body = resp.text()
             self._asked_shop = True
+            if (
+                resp.status == 429 and self.retry_429_wait is not None
+            ):  # too many requests: wait, ask once more
+                time.sleep(self.retry_429_wait)
+                resp = page.request.get(url, timeout=30000, headers={"Accept": "application/json"})
+                body = resp.text()
             if looks_blocked(resp.status, body[:30000]):
-                self._blocked(f"HTTP {resp.status} on the product feed")
-                raise BlockedError(f"HTTP {resp.status} on the product feed")
+                why = f"HTTP {resp.status} on products.json page {n}: " + " ".join(body[:200].split())
+                raise BlockedError(why)  # stop this store at once; a refusal is never worked round
             if resp.status >= 400:
                 raise RuntimeError(f"product feed returned HTTP {resp.status}")
             data = resp.json()
