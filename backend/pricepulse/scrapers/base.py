@@ -133,6 +133,9 @@ class StoreHealth:
             head += f", {len(self.terms_missing)} not found"
         if self.status == "blocked":
             head += ". BLOCKED by the website - stopped this store and moved on"
+            why = next((e for e in self.errors if e.startswith("Blocked: ")), "")
+            if why:
+                head += f" [{why[9:300]}]"  # the reason (HTTP code, page, first words of the answer)
         elif self.status == "failed":
             opened = next((e for e in self.errors if e.startswith("Could not open the website")), "")
             wrong = next((e for e in self.errors if e.startswith("Search address not found")), "")

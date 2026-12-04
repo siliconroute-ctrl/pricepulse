@@ -66,3 +66,77 @@ def test_is_active_and_premium_words_are_sweep_terms():
         for t, _ in run_scrapers.read_terms(Path(__file__).parent.parent / "products.txt")
     }
     assert flags["lagavulin"] and not flags["castle lite 24 x 340ml"]
+
+
+class _Resp:
+    def __init__(self, status, body):
+        self.status, self._body = status, body
+
+    def text(self):
+        return self._body
+
+    def json(self):
+        import json as _j
+
+        return _j.loads(self._body)
+
+
+class _Page:
+    """Answers the product feed from a list of (status, body) replies, then an empty page."""
+
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), 0
+        self.request = self
+
+    def get(self, url, **kw):
+        self.calls += 1
+        return _Resp(*(self.replies.pop(0) if self.replies else (200, '{"products": []}')))
+
+
+def _one_page():
+    return json.dumps(FEED)
+
+
+def test_a_refusal_says_the_code_page_and_first_words():
+    import pytest
+
+    from pricepulse.scrapers.base import BlockedError
+
+    s = WhiskyBrother()
+    s.retry_429_wait = 0
+    with pytest.raises(BlockedError) as e:
+        s._load_catalogue(_Page([(403, "Access  denied \n by the shop")]))
+    assert (
+        "HTTP 403" in str(e.value)
+        and "page 1" in str(e.value)
+        and "Access denied by the shop" in str(e.value)
+    )
+
+
+def test_one_429_is_retried_once_but_a_403_is_not():
+    import pytest
+
+    from pricepulse.scrapers.base import BlockedError
+
+    s = WhiskyBrother()
+    s.retry_429_wait = 0
+    s.pause = lambda: None
+    page = _Page([(429, "slow down"), (200, _one_page())])
+    assert s._load_catalogue(page)  # got the products after the retry
+    s2 = WhiskyBrother()
+    s2.retry_429_wait = 0
+    with pytest.raises(BlockedError):
+        s2._load_catalogue(_Page([(429, "x"), (429, "x")]))
+    p3 = _Page([(403, "no"), (200, _one_page())])
+    with pytest.raises(BlockedError):
+        WhiskyBrother()._load_catalogue(p3)
+    assert p3.calls == 1
+
+
+def test_the_one_file_report_shows_why_a_store_was_blocked():
+    from pricepulse.scrapers.base import StoreHealth
+
+    h = StoreHealth(store="Whisky Brother", region="x", terms_total=5, started="")
+    h.status = "blocked"
+    h.errors.append("Blocked: HTTP 403 on products.json page 1: Access denied")
+    assert "BLOCKED" in h.summary() and "HTTP 403 on products.json page 1" in h.summary()
